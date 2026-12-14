@@ -78,6 +78,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const refreshRequests = () => {
     const list = requestService.getRequests();
     setRequests(list);
+    // Re-score open requests with the ML priority engine (throttled inside the service):
+    // waiting time keeps growing, so scores change over time.
+    void requestService.refreshPriorities();
   };
 
   useEffect(() => {
@@ -120,7 +123,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // 1. APPROVE REQUEST (Section 1)
   const handleApproveRequest = (requestId: string) => {
-    requestService.approveRequest(requestId, 85);
+    // Keep the ML priority score computed when the request came in.
+    requestService.approveRequest(requestId);
     const updated = requestService.getRequests();
     setRequests(updated);
   };

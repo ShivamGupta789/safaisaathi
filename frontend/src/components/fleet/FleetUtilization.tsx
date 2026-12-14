@@ -108,6 +108,17 @@ export const FleetUtilization: React.FC<FleetUtilizationProps> = ({
             })}
           </div>
 
+          <div className="text-[10px] font-mono text-slate-400 mt-2">
+            Solver:{' '}
+            {summary.solver === 'ORTOOLS' ? (
+              <span className="text-emerald-400 font-bold">OR-Tools CVRP (ML service)</span>
+            ) : (
+              <span className="text-amber-400 font-bold">Local heuristic (ML service offline)</span>
+            )}
+            {summary.varianceReductionPercentage > 0 &&
+              ` · load variance reduced ${summary.varianceReductionPercentage}%`}
+          </div>
+
           {summary.reassignedRequestsCount > 0 && (
             <div className="p-2.5 bg-emerald-950/30 border border-emerald-500/30 rounded-xl text-[11px] text-emerald-300 flex items-start gap-2 mt-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />

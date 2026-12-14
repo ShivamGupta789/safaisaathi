@@ -22,7 +22,8 @@ export function optimizeRoute(
   vehicle: Vehicle,
   assignedRequests: PickupRequest[],
   depot: Location,
-  facility?: Location
+  facility?: Location,
+  options: { preserveOrder?: boolean } = {}
 ): RouteOptimizationResult {
   // If no assigned requests, create an idle route at depot
   if (assignedRequests.length === 0) {
@@ -75,6 +76,12 @@ export function optimizeRoute(
   let currentLat = vehicle.latitude || depot.latitude;
   let currentLng = vehicle.longitude || depot.longitude;
   let accumulatedLoad = 0;
+
+  // preserveOrder: the stop sequence was already optimized elsewhere (OR-Tools) — keep it.
+  if (options.preserveOrder) {
+    orderedRequests.push(...unvisited);
+    unvisited.length = 0;
+  }
 
   // 2. Greedy Priority-Proximity Step Selection
   while (unvisited.length > 0) {

@@ -5,7 +5,8 @@ import {
   createRequest,
   updateRequest,
   updateRequestStatus,
-  submitProof
+  submitProof,
+  deleteRequest
 } from '../controllers/requestController.js';
 
 const router = Router();
@@ -16,5 +17,6 @@ router.post('/', createRequest);
 router.put('/:id', updateRequest);
 router.patch('/:id/status', updateRequestStatus);
 router.post('/:id/proof', submitProof);
+router.delete('/:id', deleteRequest);
 
 export default router;

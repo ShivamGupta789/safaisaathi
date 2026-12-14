@@ -27,6 +27,50 @@ export interface CapacityOptimizationSummary {
   reassignedRequestsCount: number;
   balancedAssignments: Record<string, PickupRequest[]>;
   balancedRoutes: Route[];
+  /** Which engine produced the final plan. */
+  solver: 'ORTOOLS' | 'HEURISTIC';
+}
+
+export function utilizationSnapshots(
+  assignments: Record<string, PickupRequest[]>,
+  vehicles: Vehicle[]
+): VehicleUtilizationSnapshot[] {
+  return vehicles.map(v => {
+    const assigned = assignments[v.id] || [];
+    const load = assigned.reduce((acc, r) => acc + r.quantityKg, 0);
+    return {
+      vehicleId: v.id,
+      registration: v.registration,
+      driver: v.driver,
+      capacityKg: v.capacityKg,
+      assignedLoadKg: load,
+      utilizationPercentage: Math.min(100, Math.round((load / v.capacityKg) * 100)),
+      stopsCount: assigned.length
+    };
+  });
+}
+
+/** Average utilization over vehicles that have at least one stop. */
+export function averageUtilization(snapshots: VehicleUtilizationSnapshot[]): number {
+  const used = snapshots.filter(u => u.stopsCount > 0);
+  if (used.length === 0) return 0;
+  return Math.round(used.reduce((acc, u) => acc + u.utilizationPercentage, 0) / used.length);
+}
+
+/** Measured % drop in utilization variance across vehicles (0 when it did not improve). */
+export function varianceReduction(
+  before: VehicleUtilizationSnapshot[],
+  after: VehicleUtilizationSnapshot[]
+): number {
+  const variance = (xs: number[]) => {
+    if (xs.length === 0) return 0;
+    const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+    return xs.reduce((a, x) => a + (x - mean) ** 2, 0) / xs.length;
+  };
+  const vb = variance(before.map(u => u.utilizationPercentage));
+  const va = variance(after.map(u => u.utilizationPercentage));
+  if (vb <= 0 || va >= vb) return 0;
+  return Math.round(((vb - va) / vb) * 100);
 }
 
 /**
@@ -45,19 +89,7 @@ export function balanceFleetCapacity(
   );
 
   // 1. Calculate Initial Utilization Snapshots
-  const beforeUtilizations: VehicleUtilizationSnapshot[] = activeVehicles.map(v => {
-    const assigned = initialAssignments[v.id] || [];
-    const load = assigned.reduce((acc, r) => acc + r.quantityKg, 0);
-    return {
-      vehicleId: v.id,
-      registration: v.registration,
-      driver: v.driver,
-      capacityKg: v.capacityKg,
-      assignedLoadKg: load,
-      utilizationPercentage: Math.min(100, Math.round((load / v.capacityKg) * 100)),
-      stopsCount: assigned.length
-    };
-  });
+  const beforeUtilizations = utilizationSnapshots(initialAssignments, activeVehicles);
 
   // Working copy of assignments
   const currentAssignments: Record<string, PickupRequest[]> = {};
@@ -138,27 +170,7 @@ export function balanceFleetCapacity(
     balancedRoutes.push(opt.route);
   }
 
-  const afterUtilizations: VehicleUtilizationSnapshot[] = activeVehicles.map(v => {
-    const assigned = currentAssignments[v.id] || [];
-    const load = assigned.reduce((acc, r) => acc + r.quantityKg, 0);
-    return {
-      vehicleId: v.id,
-      registration: v.registration,
-      driver: v.driver,
-      capacityKg: v.capacityKg,
-      assignedLoadKg: load,
-      utilizationPercentage: Math.min(100, Math.round((load / v.capacityKg) * 100)),
-      stopsCount: assigned.length
-    };
-  });
-
-  const beforeAvg =
-    beforeUtilizations.reduce((acc, u) => acc + u.utilizationPercentage, 0) /
-    (beforeUtilizations.filter(u => u.stopsCount > 0).length || 1);
-
-  const afterAvg =
-    afterUtilizations.reduce((acc, u) => acc + u.utilizationPercentage, 0) /
-    (afterUtilizations.filter(u => u.stopsCount > 0).length || 1);
+  const afterUtilizations = utilizationSnapshots(currentAssignments, activeVehicles);
 
   const totalDistanceKm = balancedRoutes.reduce((acc, r) => acc + r.distanceKm, 0);
   const totalLoadKg = balancedRoutes.reduce((acc, r) => acc + r.expectedLoadKg, 0);
@@ -167,14 +179,15 @@ export function balanceFleetCapacity(
   return {
     beforeUtilizations,
     afterUtilizations,
-    beforeAvgUtilization: Math.round(beforeAvg),
-    afterAvgUtilization: Math.round(afterAvg),
-    varianceReductionPercentage: reassignedRequestsCount > 0 ? 32 : 0,
+    beforeAvgUtilization: averageUtilization(beforeUtilizations),
+    afterAvgUtilization: averageUtilization(afterUtilizations),
+    varianceReductionPercentage: varianceReduction(beforeUtilizations, afterUtilizations),
     vehiclesUsed,
     totalDistanceKm: Math.round(totalDistanceKm * 10) / 10,
     totalLoadKg,
     reassignedRequestsCount,
     balancedAssignments: currentAssignments,
-    balancedRoutes
+    balancedRoutes,
+    solver: 'HEURISTIC'
   };
 }

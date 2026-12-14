@@ -372,6 +372,26 @@ export const RequestReviewPanel: React.FC<RequestReviewPanelProps> = ({
                     </div>
                   </div>
 
+                  {/* Explainable priority (ML priority engine) */}
+                  {req.priorityReasons && req.priorityReasons.length > 0 && (
+                    <div className="pt-2.5 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                      <span
+                        className="font-bold text-cyan-300"
+                        title={req.prioritySource === 'ML' ? 'Scored by the ML priority engine' : 'Rule-based score'}
+                      >
+                        {req.prioritySource === 'ML' ? 'AI PRIORITY' : 'PRIORITY'} {req.priorityScore}/100
+                      </span>
+                      {req.priorityReasons.map((reason) => (
+                        <span
+                          key={reason}
+                          className="px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-700 text-slate-300"
+                        >
+                          {reason}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   {/* Card Content Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3 py-3 items-start text-xs">
                     {/* Citizen & Location Info (5 cols) */}
