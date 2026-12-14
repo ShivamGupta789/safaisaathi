@@ -9,3 +9,8 @@ scikit-learn>=1.3  # required by xgboost.XGBRegressor (sklearn API)
 # Vision / Waste classification
 pillow>=10.0.0
 ultralytics>=8.0.0
+# HTTP API (src/safaisaathi_ai/api)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+httpx>=0.27  # FastAPI TestClient (tests/test_api.py)

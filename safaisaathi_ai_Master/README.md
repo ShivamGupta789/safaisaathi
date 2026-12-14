@@ -135,9 +135,32 @@ Owns: waste classification, prediction, priority, routing, dynamic re-routing, a
 simulation, recommendations, and the AI Operations Copilot.
 
 ## Setup
+Python 3.10–3.12 recommended (some ML wheels lag behind the newest Python).
 ```bash
-pip install -r requirements.txt
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 ```
+`ultralytics` pulls in PyTorch (large). Without it, or without the YOLO weights in
+`models_store/pretrained/yolov8n-waste-12cls-best.pt` (not stored in git), classification
+falls back to a **mock** classifier and the API says so in its warnings.
+
+## Running the ML API
+```bash
+.venv/bin/uvicorn safaisaathi_ai.api.app:app --app-dir src --port 8000 --reload
+```
+Interactive docs: http://localhost:8000/docs
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/health` | Engine status (which classifier backend is active, model versions) |
+| POST | `/ml/priority` | Explainable 0–100 priority score + level for requests and bins |
+| POST | `/ml/route-optimize` | OR-Tools capacitated multi-vehicle routing (CVRP) |
+| POST | `/ml/predict-overflow` | XGBoost hours-to-overflow for one bin (synthetic baseline) |
+| POST | `/ml/classify-waste` | Waste classification for an uploaded image (multipart `file`) |
+| POST | `/ml/classify-waste/base64` | Same, for `{"image": "<base64 or data: URL>"}` |
+
+Every response uses the shared envelope: `{request_id, model_version, generated_at, data, warnings}`.
+CORS allows `http://localhost:5173` by default; override with `ML_CORS_ORIGINS` (comma-separated).
 
 ## Running Tests
 Run the complete test suite:
