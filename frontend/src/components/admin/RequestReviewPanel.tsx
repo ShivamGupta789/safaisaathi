@@ -392,6 +392,25 @@ export const RequestReviewPanel: React.FC<RequestReviewPanelProps> = ({
                     </div>
                   )}
 
+                  {/* AI photo classification (YOLO) */}
+                  {req.aiClassification &&
+                    !req.aiClassification.isMock &&
+                    !req.aiClassification.noDetection && (
+                      <div className="pt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                        <span className="font-bold text-violet-300">AI PHOTO CHECK</span>
+                        <span className="px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-700 text-slate-300 capitalize">
+                          {req.aiClassification.label} · {Math.round(req.aiClassification.confidence * 100)}%
+                          {req.aiClassification.hazard ? ' · hazardous' : ''}
+                        </span>
+                        {req.aiClassification.suggestedType !== req.wasteType && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300">
+                            Citizen chose {req.wasteType.replace('_', ' ')}, photo looks like{' '}
+                            {req.aiClassification.suggestedType.replace('_', ' ')}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                   {/* Card Content Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3 py-3 items-start text-xs">
                     {/* Citizen & Location Info (5 cols) */}

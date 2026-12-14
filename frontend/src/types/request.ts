@@ -21,6 +21,22 @@ export type WasteType =
   | 'MIXED_MUNICIPAL'
   | 'CONSTRUCTION';
 
+/** Result of the ML waste classifier (YOLO) on the citizen's photo. */
+export interface AiWasteClassification {
+  /** SafaiSaathi waste class: plastic, paper, glass, metal, organic, e-waste or mixed. */
+  label: string;
+  /** 0-1 */
+  confidence: number;
+  hazard: boolean;
+  /** The form category this label maps to. */
+  suggestedType: WasteType;
+  /** True when the ML service ran its mock classifier (no YOLO model), so the label is not real. */
+  isMock: boolean;
+  /** True when nothing was detected in the photo and the label is only a fallback. */
+  noDetection: boolean;
+  modelVersion: string | null;
+}
+
 export interface PickupRequest {
   id: string;
   name: string;
@@ -48,6 +64,7 @@ export interface PickupRequest {
   citizenPhone?: string;
   description?: string;
   imageUrl?: string;
+  aiClassification?: AiWasteClassification;
   adminNotes?: string;
   proofImageUrl?: string;
   proofTimestamp?: string;

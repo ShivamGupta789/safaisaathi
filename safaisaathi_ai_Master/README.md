@@ -143,6 +143,9 @@ python3.12 -m venv .venv
 `ultralytics` pulls in PyTorch (large). Without it, or without the YOLO weights in
 `models_store/pretrained/yolov8n-waste-12cls-best.pt` (not stored in git), classification
 falls back to a **mock** classifier and the API says so in its warnings.
+Check which one is running with `GET /health` (`engines.classification.mock`). The citizen
+form uses the classifier to suggest a waste category from the uploaded photo; with the mock
+it makes no suggestion and tells the citizen so.
 
 ## Running the ML API
 ```bash

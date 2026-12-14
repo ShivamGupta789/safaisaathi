@@ -5,7 +5,12 @@
  * (WasteRequest, RoutingRequest) and back. Every call returns null when the service
  * is unreachable or rejects the input, so callers can fall back to local logic.
  */
-import type { PickupRequest, RequestPriority, WasteType } from '../types/request';
+import type {
+  AiWasteClassification,
+  PickupRequest,
+  RequestPriority,
+  WasteType
+} from '../types/request';
 import type { Vehicle } from '../types/vehicle';
 import type { Location } from '../types/location';
 import { ML_API_URL, requestJson } from './apiClient';
@@ -56,6 +61,33 @@ const WASTE_CLASS: Record<WasteType, { waste_class: string; hazard_flag: boolean
   CONSTRUCTION: { waste_class: 'mixed', hazard_flag: false }
 };
 
+// Classifier label -> form category. Recyclable materials share one category in the form.
+const LABEL_TO_TYPE: Record<string, WasteType> = {
+  plastic: 'RECYCLABLE',
+  paper: 'RECYCLABLE',
+  glass: 'RECYCLABLE',
+  metal: 'RECYCLABLE',
+  organic: 'ORGANIC',
+  'e-waste': 'HAZARDOUS',
+  mixed: 'MIXED_MUNICIPAL'
+};
+
+interface ClassificationOut {
+  label: string;
+  confidence: number;
+  hazard_flag: boolean;
+  used_fallback: boolean;
+}
+
+/** Waste class + hazard flag sent to the priority engine: the photo's classification wins when real. */
+function wasteClassFor(r: PickupRequest): { waste_class: string; hazard_flag: boolean } {
+  const ai = r.aiClassification;
+  if (ai && !ai.isMock && !ai.noDetection && ai.suggestedType === r.wasteType) {
+    return { waste_class: ai.label, hazard_flag: ai.hazard || ai.label === 'e-waste' };
+  }
+  return WASTE_CLASS[r.wasteType] ?? WASTE_CLASS.MIXED_MUNICIPAL;
+}
+
 // Only infer a zone type from explicit keywords; otherwise the factor is reported as missing.
 const ZONE_KEYWORDS: [RegExp, string][] = [
   [/hospital|clinic|medical|dispensary/i, 'hospital'],
@@ -97,7 +129,7 @@ class MlService {
 
     const body = {
       requests: open.map(r => {
-        const cls = WASTE_CLASS[r.wasteType] ?? WASTE_CLASS.MIXED_MUNICIPAL;
+        const cls = wasteClassFor(r);
         return {
           request: {
             request_id: r.id,
@@ -132,6 +164,33 @@ class MlService {
       return out;
     } catch (err) {
       console.warn('[ML] priority scoring unavailable:', err);
+      return null;
+    }
+  }
+
+  /**
+   * Classify a waste photo (data URL or raw base64) with the YOLO classifier.
+   * Returns null if the ML service is unavailable or cannot read the image.
+   */
+  public async classifyWaste(image: string): Promise<AiWasteClassification | null> {
+    try {
+      const env = await requestJson<Envelope<ClassificationOut>>(
+        `${ML_API_URL}/ml/classify-waste/base64`,
+        { method: 'POST', body: JSON.stringify({ image }) },
+        20000
+      );
+      const { label, confidence, hazard_flag, used_fallback } = env.data;
+      return {
+        label,
+        confidence,
+        hazard: hazard_flag,
+        suggestedType: hazard_flag ? 'HAZARDOUS' : LABEL_TO_TYPE[label] ?? 'MIXED_MUNICIPAL',
+        isMock: env.warnings.some(w => w.includes('MOCK')),
+        noDetection: used_fallback,
+        modelVersion: env.model_version
+      };
+    } catch (err) {
+      console.warn('[ML] waste classification unavailable:', err);
       return null;
     }
   }

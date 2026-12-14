@@ -11,14 +11,66 @@ import {
   Scale,
   FileText,
   X,
-  Sparkles
+  Sparkles,
+  ScanSearch,
+  Loader2
 } from 'lucide-react';
-import type { PickupRequest, RequestPriority, WasteType } from '../../types/request';
+import type {
+  AiWasteClassification,
+  PickupRequest,
+  RequestPriority,
+  WasteType
+} from '../../types/request';
 import { LOCATIONS } from '../../data/locations';
+import { mlService } from '../../services/mlService';
 
 interface RequestFormProps {
   onSubmitSuccess: (newRequest: PickupRequest) => void;
 }
+
+const WASTE_OPTIONS = [
+  { type: 'MIXED_MUNICIPAL', label: 'Mixed Household', icon: '🗑️' },
+  { type: 'ORGANIC', label: 'Organic / Wet Bio', icon: '🥬' },
+  { type: 'RECYCLABLE', label: 'Dry Recyclables', icon: '📦' },
+  { type: 'HAZARDOUS', label: 'Hazardous / E-Waste', icon: '⚠️' },
+  { type: 'CONSTRUCTION', label: 'Construction Debris', icon: '🧱' }
+] as const satisfies readonly { type: WasteType; label: string; icon: string }[];
+
+const wasteTypeLabel = (type: WasteType) =>
+  WASTE_OPTIONS.find(o => o.type === type)?.label ?? type;
+
+/**
+ * Phone photos are several MB; as data URLs they are stored with the request (localStorage + backend).
+ * Downscale to at most PHOTO_MAX_SIDE px as JPEG, which is still well above what the classifier uses.
+ */
+const PHOTO_MAX_SIDE = 1280;
+
+const shrinkPhoto = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('canvas unavailable'));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('not an image'));
+    };
+    img.src = url;
+  });
+
+type ClassifyState = 'idle' | 'running' | 'done' | 'unavailable';
 
 const MUMBAI_PRESETS = [
   { key: 'LOC_ANDHERI_W', label: 'Andheri West Market' },
@@ -47,8 +99,43 @@ export const RequestForm: React.FC<RequestFormProps> = ({ onSubmitSuccess }) => 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // AI waste classification of the uploaded photo
+  const [classification, setClassification] = useState<AiWasteClassification | null>(null);
+  const [classifyState, setClassifyState] = useState<ClassifyState>('idle');
+  const [wasteTypeChosenByUser, setWasteTypeChosenByUser] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Ignores a classification that finishes after the photo was replaced or removed.
+  const classifyRunRef = useRef(0);
+
+  const resetClassification = () => {
+    classifyRunRef.current += 1;
+    setClassification(null);
+    setClassifyState('idle');
+  };
+
+  const classifyPhoto = async (dataUrl: string) => {
+    const run = ++classifyRunRef.current;
+    setClassification(null);
+    setClassifyState('running');
+    const result = await mlService.classifyWaste(dataUrl);
+    if (run !== classifyRunRef.current) return;
+    if (!result) {
+      setClassifyState('unavailable');
+      return;
+    }
+    setClassification(result);
+    setClassifyState('done');
+    // Pre-select the category, unless the citizen already picked one or the result is not real.
+    if (!wasteTypeChosenByUser && !result.isMock && !result.noDetection) {
+      setWasteType(result.suggestedType);
+    }
+  };
+
+  const handleWasteTypeClick = (type: WasteType) => {
+    setWasteType(type);
+    setWasteTypeChosenByUser(true);
+  };
 
   // Handle Preset Location Selection
   const handlePresetSelect = (locationKey: string) => {
@@ -99,12 +186,16 @@ export const RequestForm: React.FC<RequestFormProps> = ({ onSubmitSuccess }) => 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      setFormError(null);
+      void shrinkPhoto(file)
+        .then(dataUrl => {
+          setImagePreview(dataUrl);
+          void classifyPhoto(dataUrl);
+        })
+        .catch(() => setFormError('That file could not be read as an image. Please try another photo.'));
     }
+    // Allow choosing the same file again after removing it.
+    e.target.value = '';
   };
 
   // Quick Sample Photo loader for demo ease
@@ -118,6 +209,8 @@ export const RequestForm: React.FC<RequestFormProps> = ({ onSubmitSuccess }) => 
     </svg>`;
     const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svgData)}`;
     setImagePreview(dataUrl);
+    // The placeholder is an illustration, not a photo: nothing to classify.
+    resetClassification();
   };
 
   // Submit Handler
@@ -179,10 +272,81 @@ export const RequestForm: React.FC<RequestFormProps> = ({ onSubmitSuccess }) => 
       citizenName: citizenName.trim(),
       citizenPhone: citizenPhone.trim(),
       description: description.trim(),
-      imageUrl: imagePreview || undefined
+      imageUrl: imagePreview || undefined,
+      aiClassification: classification ?? undefined
     };
 
     onSubmitSuccess(newRequest);
+  };
+
+  const aiSuggests = (type: WasteType) =>
+    classification !== null &&
+    !classification.isMock &&
+    !classification.noDetection &&
+    classification.suggestedType === type;
+
+  const renderClassification = () => {
+    if (classifyState === 'idle') return null;
+    const box = 'max-w-sm mx-auto rounded-xl border px-3 py-2.5 text-[11px] flex items-start gap-2';
+
+    if (classifyState === 'running') {
+      return (
+        <div className={`${box} border-violet-500/30 bg-violet-500/10 text-violet-200`}>
+          <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" />
+          <span>Identifying the waste in your photo…</span>
+        </div>
+      );
+    }
+    if (classifyState === 'unavailable' || !classification) {
+      return (
+        <div className={`${box} border-slate-700 bg-slate-950/60 text-slate-400`}>
+          <ScanSearch className="w-4 h-4 flex-shrink-0" />
+          <span>AI photo check is unavailable right now. Please choose the waste category in step 3.</span>
+        </div>
+      );
+    }
+    if (classification.isMock) {
+      return (
+        <div className={`${box} border-amber-500/30 bg-amber-500/10 text-amber-200`}>
+          <ScanSearch className="w-4 h-4 flex-shrink-0" />
+          <span>AI model is not installed on the server (demo mode), so no suggestion was made.</span>
+        </div>
+      );
+    }
+    if (classification.noDetection) {
+      return (
+        <div className={`${box} border-slate-700 bg-slate-950/60 text-slate-300`}>
+          <ScanSearch className="w-4 h-4 flex-shrink-0" />
+          <span>The AI couldn't recognise waste in this photo. Please choose the category in step 3.</span>
+        </div>
+      );
+    }
+
+    const suggested = classification.suggestedType;
+    const applied = wasteType === suggested;
+    return (
+      <div className={`${box} border-violet-500/40 bg-violet-500/10 text-violet-100`}>
+        <ScanSearch className="w-4 h-4 text-violet-300 flex-shrink-0 mt-0.5" />
+        <div className="flex-1 space-y-1">
+          <div>
+            AI detected <b className="capitalize">{classification.label}</b> (
+            {Math.round(classification.confidence * 100)}% confidence)
+            {classification.hazard && <b className="text-rose-300"> · hazardous</b>}
+          </div>
+          {applied ? (
+            <div className="text-violet-300/80">Category set to “{wasteTypeLabel(suggested)}”. You can change it in step 3.</div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setWasteType(suggested)}
+              className="font-semibold text-violet-300 hover:text-violet-200 underline cursor-pointer"
+            >
+              Use “{wasteTypeLabel(suggested)}” instead of “{wasteTypeLabel(wasteType)}”
+            </button>
+          )}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -312,30 +476,30 @@ export const RequestForm: React.FC<RequestFormProps> = ({ onSubmitSuccess }) => 
 
         {/* Waste Type Radios */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          {(
-            [
-              { type: 'MIXED_MUNICIPAL', label: 'Mixed Household', icon: '🗑️' },
-              { type: 'ORGANIC', label: 'Organic / Wet Bio', icon: '🥬' },
-              { type: 'RECYCLABLE', label: 'Dry Recyclables', icon: '📦' },
-              { type: 'HAZARDOUS', label: 'Hazardous / E-Waste', icon: '⚠️' },
-              { type: 'CONSTRUCTION', label: 'Construction Debris', icon: '🧱' }
-            ] as const
-          ).map(item => (
+          {WASTE_OPTIONS.map(item => (
             <button
               key={item.type}
               type="button"
-              onClick={() => setWasteType(item.type)}
-              className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+              onClick={() => handleWasteTypeClick(item.type)}
+              className={`relative p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                 wasteType === item.type
                   ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 ring-1 ring-emerald-500/50 shadow-md'
                   : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
               }`}
             >
+              {aiSuggests(item.type) && (
+                <span className="absolute top-1.5 right-1.5 text-[9px] font-bold text-violet-300 bg-violet-500/20 border border-violet-500/40 px-1 rounded">
+                  AI
+                </span>
+              )}
               <div className="text-base mb-1">{item.icon}</div>
               <div className="font-bold text-xs text-white">{item.label}</div>
             </button>
           ))}
         </div>
+        <p className="text-[10px] text-slate-500">
+          Not sure? Add a photo in step 5 and the AI will suggest a category.
+        </p>
 
         {/* Quantity in kg */}
         <div className="pt-2">
@@ -462,7 +626,10 @@ export const RequestForm: React.FC<RequestFormProps> = ({ onSubmitSuccess }) => 
             />
             <button
               type="button"
-              onClick={() => setImagePreview(null)}
+              onClick={() => {
+                setImagePreview(null);
+                resetClassification();
+              }}
               className="absolute top-2 right-2 bg-slate-950/80 hover:bg-rose-600 text-white p-1.5 rounded-full transition-colors cursor-pointer shadow-lg"
               title="Remove image"
             >
@@ -479,10 +646,12 @@ export const RequestForm: React.FC<RequestFormProps> = ({ onSubmitSuccess }) => 
               Click to upload photo of waste accumulation
             </span>
             <span className="text-[10px] text-slate-500 mt-1 block">
-              PNG, JPG, or WebP up to 5MB
+              PNG, JPG or WebP · the AI will suggest the waste category
             </span>
           </div>
         )}
+
+        {renderClassification()}
       </div>
 
       {/* 6. Additional Description */}

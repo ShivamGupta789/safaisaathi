@@ -68,7 +68,12 @@ class RequestService {
 
   private persist() {
     if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.requests));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.requests));
+      } catch (err) {
+        // Quota exceeded (e.g. many photos): the backend still holds the data, so keep going.
+        console.warn('[requests] local cache not saved:', err);
+      }
     }
   }
 
