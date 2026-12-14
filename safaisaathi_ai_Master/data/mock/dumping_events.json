@@ -1,0 +1,7 @@
+{
+  "data": [
+    {"event_id": "dump_001", "location": {"lat": 20.0070, "lng": 77.0110}, "timestamp": "2025-01-01T02:15:00Z", "waste_type": "mixed", "volume_est": "medium", "verified": true},
+    {"event_id": "dump_002", "location": {"lat": 20.0072, "lng": 77.0113}, "timestamp": "2025-01-01T03:40:00Z", "waste_type": "construction", "volume_est": "large", "verified": false}
+  ],
+  "meta": {"count": 2}
+}

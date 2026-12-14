@@ -1,0 +1,18 @@
+{
+  "data": [
+    {"stop_id": "stop_001", "location": {"lat": 20.004, "lng": 77.003}, "demand_kg": 450, "service_time_min": 8},
+    {"stop_id": "stop_002", "location": {"lat": 20.009, "lng": 77.011}, "demand_kg": 180, "service_time_min": 4},
+    {"stop_id": "stop_003", "location": {"lat": 20.015, "lng": 77.025}, "demand_kg": 520, "service_time_min": 10},
+    {"stop_id": "stop_004", "location": {"lat": 20.021, "lng": 77.012}, "demand_kg": 260, "service_time_min": 5},
+    {"stop_id": "stop_005", "location": {"lat": 19.993, "lng": 77.008}, "demand_kg": 310, "service_time_min": 6},
+    {"stop_id": "stop_006", "location": {"lat": 19.987, "lng": 77.019}, "demand_kg": 390, "service_time_min": 7},
+    {"stop_id": "stop_007", "location": {"lat": 19.996, "lng": 76.988}, "demand_kg": 140, "service_time_min": 3},
+    {"stop_id": "stop_008", "location": {"lat": 20.002, "lng": 76.979}, "demand_kg": 120, "service_time_min": 3},
+    {"stop_id": "stop_009", "location": {"lat": 19.98, "lng": 76.993}, "demand_kg": 480, "service_time_min": 9},
+    {"stop_id": "stop_010", "location": {"lat": 20.011, "lng": 76.99}, "demand_kg": 650, "service_time_min": 12},
+    {"stop_id": "stop_011", "location": {"lat": 20.027, "lng": 77.03}, "demand_kg": 220, "service_time_min": 5},
+    {"stop_id": "stop_012", "location": {"lat": 19.974, "lng": 77.031}, "demand_kg": 410, "service_time_min": 8},
+    {"stop_id": "stop_099", "location": {"lat": 20.033, "lng": 77.045}, "demand_kg": 3400, "service_time_min": 20}
+  ],
+  "meta": {"count": 13}
+}

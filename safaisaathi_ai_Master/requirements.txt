@@ -1,0 +1,11 @@
+pydantic>=2
+pyyaml>=6
+pytest>=8
+ortools>=9.10
+# Overflow prediction
+numpy>=1.24
+xgboost>=2.0
+scikit-learn>=1.3  # required by xgboost.XGBRegressor (sklearn API)
+# Vision / Waste classification
+pillow>=10.0.0
+ultralytics>=8.0.0

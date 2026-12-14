@@ -1,0 +1,62 @@
+# Mapping configuration from YOLO raw detection classes to SafaiSaathi canonical waste classes.
+# Canonical SafaiSaathi classes: plastic, paper, glass, metal, organic, e-waste, mixed.
+
+version: "yolo_waste_v1"
+model_name: "kendrickfff/waste-classification-yolov8-ken"
+
+# Classes that automatically trigger hazard_flag = True
+hazard_classes:
+  - battery
+  - e-waste
+  - electronic waste
+  - electronics
+  - medical waste
+
+# Class mappings: raw_label (normalized lowercase) -> WasteClass
+class_map:
+  # E-waste & hazardous
+  battery: "e-waste"
+  e-waste: "e-waste"
+  "electronic waste": "e-waste"
+  electronics: "e-waste"
+
+  # Organic
+  biological: "organic"
+  organic: "organic"
+  "organic waste": "organic"
+  food: "organic"
+  "food waste": "organic"
+  vegetation: "organic"
+
+  # Glass
+  "brown-glass": "glass"
+  "green-glass": "glass"
+  "white-glass": "glass"
+  glass: "glass"
+  "glass bottle": "glass"
+
+  # Paper & Cardboard
+  cardboard: "paper"
+  paper: "paper"
+  "cardboard box": "paper"
+  newspaper: "paper"
+
+  # Metal
+  metal: "metal"
+  can: "metal"
+  "aluminum can": "metal"
+
+  # Plastic
+  plastic: "plastic"
+  "plastic bottle": "plastic"
+  "plastic bag": "plastic"
+
+  # Mixed & Other
+  clothes: "mixed"
+  shoes: "mixed"
+  trash: "mixed"
+  garbage: "mixed"
+  "medical waste": "mixed"
+  mixed: "mixed"
+
+default_class: "mixed"

@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"facility_id": "fac_depot_1", "facility_type": "depot", "name": "Central Depot", "location": {"lat": 20.0000, "lng": 77.0000}},
+    {"facility_id": "fac_landfill_1", "facility_type": "landfill", "name": "East Landfill", "location": {"lat": 20.0300, "lng": 77.0500}},
+    {"facility_id": "fac_transfer_1", "facility_type": "transfer_station", "name": "North Transfer Station", "location": {"lat": 20.0150, "lng": 77.0250}}
+  ],
+  "meta": {"count": 3}
+}

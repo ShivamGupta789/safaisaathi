@@ -1,0 +1,16 @@
+[project]
+name = "safaisaathi-ai"
+version = "0.0.1"
+description = "SafaiSaathi Person 4: standalone AI/ML + optimization service"
+requires-python = ">=3.10"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,0 +1,7 @@
+{
+  "data": [
+    {"vehicle_id": "veh_001", "type": "compactor", "capacity_kg": 3000, "depot_id": "fac_depot_1", "shift_start": "2025-01-01T06:00:00Z", "shift_end": "2025-01-01T14:00:00Z", "status": "available", "location": {"lat": 20.0000, "lng": 77.0000}},
+    {"vehicle_id": "veh_002", "type": "tipper", "capacity_kg": 1500, "depot_id": "fac_depot_1", "shift_start": "2025-01-01T08:00:00Z", "shift_end": "2025-01-01T16:00:00Z", "status": "on_route", "location": {"lat": 20.0040, "lng": 77.0070}}
+  ],
+  "meta": {"count": 2}
+}

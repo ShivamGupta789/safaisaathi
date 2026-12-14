@@ -1,0 +1,7 @@
+{
+  "data": [
+    {"request_id": "req_003", "category": "illegal_dumping", "severity": "low", "created_at": "2024-12-30T08:00:00Z", "resolved_at": "2024-12-31T10:00:00Z", "sla_hours": 48, "breached": false},
+    {"request_id": "req_900", "category": "overflowing_bin", "severity": "high", "created_at": "2024-12-28T09:00:00Z", "resolved_at": "2024-12-29T18:00:00Z", "sla_hours": 12, "breached": true}
+  ],
+  "meta": {"count": 2}
+}

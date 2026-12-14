@@ -1,0 +1,152 @@
+{
+  "disclaimer": "Baseline trained on SYNTHETIC data. Metrics do not describe real-world performance; retrain on real bin telemetry.",
+  "feature_config": {
+    "collection_drop_pct": 15.0,
+    "min_span_hours": 0.25,
+    "utc_offset_minutes": 0,
+    "windows_hours": [
+      3.0,
+      6.0,
+      24.0
+    ]
+  },
+  "feature_names": [
+    "fill_pct",
+    "fill_rate_last",
+    "fill_rate_3h",
+    "fill_rate_6h",
+    "fill_rate_24h",
+    "hour_sin",
+    "hour_cos",
+    "dow_sin",
+    "dow_cos",
+    "temperature_c",
+    "waste_plastic",
+    "waste_paper",
+    "waste_glass",
+    "waste_metal",
+    "waste_organic",
+    "waste_e-waste",
+    "waste_mixed"
+  ],
+  "horizon_hours": 72.0,
+  "model_type": "xgboost.XGBRegressor",
+  "model_version": "overflow-xgb-synthetic-baseline-v1",
+  "params": {
+    "colsample_bytree": 0.9,
+    "learning_rate": 0.05,
+    "max_depth": 4,
+    "min_child_weight": 3.0,
+    "n_estimators": 300,
+    "reg_lambda": 1.0,
+    "seed": 42,
+    "subsample": 0.9
+  },
+  "schema_version": 1,
+  "target": "hours_to_overflow",
+  "trained_on_synthetic_data": true,
+  "training": {
+    "baseline_predict_train_mean_metrics": {
+      "test": {
+        "mae_hours": 18.504151019471752,
+        "r2": -0.09555172546598523,
+        "rmse_hours": 22.665504773124795
+      },
+      "train": {
+        "mae_hours": 16.097474824818793,
+        "r2": 0.0,
+        "rmse_hours": 19.77157282158823
+      },
+      "validation": {
+        "mae_hours": 13.455501618815116,
+        "r2": -0.008317588162269018,
+        "rmse_hours": 16.64735421841278
+      }
+    },
+    "data": "synthetic",
+    "metrics": {
+      "test": {
+        "mae_hours": 3.082558297525788,
+        "r2": 0.9577933404082,
+        "rmse_hours": 4.448764768271772
+      },
+      "train": {
+        "mae_hours": 1.8867894910318352,
+        "r2": 0.9792532893335815,
+        "rmse_hours": 2.847841692497628
+      },
+      "validation": {
+        "mae_hours": 2.5262335641092086,
+        "r2": 0.9504332981291964,
+        "rmse_hours": 3.6909788807269
+      }
+    },
+    "metrics_note": "computed on SYNTHETIC data; not representative of real-world deployment",
+    "n_examples": {
+      "test": 1975,
+      "train": 9159,
+      "validation": 1968
+    },
+    "n_skipped_insufficient_history": 338,
+    "seed": 42,
+    "split": "by bin id (whole bins per split)",
+    "split_bins": {
+      "test": [
+        "synthetic_bin_002",
+        "synthetic_bin_003",
+        "synthetic_bin_009",
+        "synthetic_bin_014",
+        "synthetic_bin_034",
+        "synthetic_bin_039"
+      ],
+      "train": [
+        "synthetic_bin_004",
+        "synthetic_bin_005",
+        "synthetic_bin_006",
+        "synthetic_bin_007",
+        "synthetic_bin_008",
+        "synthetic_bin_010",
+        "synthetic_bin_011",
+        "synthetic_bin_012",
+        "synthetic_bin_017",
+        "synthetic_bin_019",
+        "synthetic_bin_020",
+        "synthetic_bin_021",
+        "synthetic_bin_022",
+        "synthetic_bin_023",
+        "synthetic_bin_024",
+        "synthetic_bin_025",
+        "synthetic_bin_026",
+        "synthetic_bin_027",
+        "synthetic_bin_028",
+        "synthetic_bin_029",
+        "synthetic_bin_030",
+        "synthetic_bin_031",
+        "synthetic_bin_032",
+        "synthetic_bin_033",
+        "synthetic_bin_036",
+        "synthetic_bin_037",
+        "synthetic_bin_038",
+        "synthetic_bin_040"
+      ],
+      "validation": [
+        "synthetic_bin_001",
+        "synthetic_bin_013",
+        "synthetic_bin_015",
+        "synthetic_bin_016",
+        "synthetic_bin_018",
+        "synthetic_bin_035"
+      ]
+    },
+    "synthetic_config": {
+      "horizon_hours": 72.0,
+      "missing_temperature_prob": 0.1,
+      "n_bins": 40,
+      "n_days": 14,
+      "seed": 42,
+      "sensor_noise_pct": 0.5,
+      "start": "2025-01-01T00:00:00+00:00"
+    }
+  },
+  "xgboost_version": "2.1.1"
+}

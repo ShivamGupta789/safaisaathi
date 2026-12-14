@@ -1,0 +1,54 @@
+# Node
+node_modules/
+dist/
+.vite/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Generated files
+uploads/
+
+# Large artifacts: contents ignored, folder structure and lock manifests kept
+data/public/*
+data/public_synthetic/*
+data/synthetic/*
+data/own_collected/*
+data/integrated/*
+data/processed/*
+models_store/pretrained/*
+models_store/finetuned/*
+models_store/trained/*
+reports/*
+!**/.gitkeep
+!data/registry/*.yaml
+!models_store/registry/*.yaml
+!data/mock/*.json
+
+
+# Keep the small trained overflow model in git: the ML API loads it at startup.
+# (The 51 MB YOLO weights in models_store/pretrained/ stay out of git.)
+!models_store/trained/overflow_xgb/

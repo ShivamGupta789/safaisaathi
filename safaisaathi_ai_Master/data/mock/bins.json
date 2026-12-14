@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"bin_id": "bin_001", "location": {"lat": 20.0010, "lng": 77.0010}, "ward_id": "ward_A", "bin_type": "community", "capacity_l": 1100, "zone_type": "market", "status": "active"},
+    {"bin_id": "bin_002", "location": {"lat": 20.0050, "lng": 77.0090}, "ward_id": "ward_A", "bin_type": "community", "capacity_l": 660, "zone_type": "residential", "status": "active"},
+    {"bin_id": "bin_003", "location": {"lat": 20.0120, "lng": 77.0200}, "ward_id": "ward_B", "bin_type": "public", "capacity_l": 240, "zone_type": "school", "status": "active"}
+  ],
+  "meta": {"count": 3}
+}

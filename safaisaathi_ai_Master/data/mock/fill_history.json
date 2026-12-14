@@ -1,0 +1,10 @@
+{
+  "data": [
+    {"bin_id": "bin_001", "timestamp": "2025-01-01T06:00:00Z", "fill_pct": 22.0},
+    {"bin_id": "bin_001", "timestamp": "2025-01-01T12:00:00Z", "fill_pct": 48.5},
+    {"bin_id": "bin_001", "timestamp": "2025-01-01T18:00:00Z", "fill_pct": 81.0},
+    {"bin_id": "bin_002", "timestamp": "2025-01-01T12:00:00Z", "fill_pct": 35.0},
+    {"bin_id": "bin_003", "timestamp": "2025-01-01T12:00:00Z", "fill_pct": 60.0}
+  ],
+  "meta": {"count": 5}
+}

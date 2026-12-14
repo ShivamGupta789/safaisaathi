@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"collection_id": "col_001", "bin_id": "bin_001", "vehicle_id": "veh_001", "collected_at": "2024-12-31T07:30:00Z", "kg_collected": 210.0},
+    {"collection_id": "col_002", "bin_id": "bin_002", "vehicle_id": "veh_001", "collected_at": "2024-12-31T08:10:00Z", "kg_collected": 95.5},
+    {"collection_id": "col_003", "bin_id": "bin_001", "vehicle_id": "veh_002", "collected_at": "2025-01-01T07:45:00Z", "kg_collected": 188.0}
+  ],
+  "meta": {"count": 3}
+}

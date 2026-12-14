@@ -1,0 +1,160 @@
+# Dynamic Priority Engine v1.1 - every tunable lives here (no numbers in Python).
+# Curves are [x, y] points: linear interpolation between points, clamped at both ends.
+version: "1.1"
+
+# Factor weights. Each table sums to 100 (checked on load).
+weights:
+  bin:
+    fill_level: 25
+    overflow_risk: 20
+    fill_rate: 15
+    waiting_time: 15
+    quantity: 10
+    waste_type: 8
+    location_risk: 7
+  request:
+    sla_risk: 30
+    waiting_time: 25
+    quantity: 15
+    waste_type: 15
+    location_risk: 15
+
+# Human-readable names used in the "missing: ..." coverage reason.
+labels:
+  fill_level: fill level
+  overflow_risk: overflow risk
+  fill_rate: fill rate
+  waiting_time: waiting time
+  quantity: quantity
+  waste_type: waste type
+  location_risk: location risk
+  sla_risk: SLA risk
+
+# A scored item needs at least one anchor factor (otherwise it is not scored).
+anchors:
+  bin: [fill_level, overflow_risk]
+  request: [waiting_time, sla_risk]
+
+# Items are not scored if the weight of available factors is below this (out of 100).
+coverage:
+  min_available_weight: 50
+
+curves:
+  fill_level_pct:            # latest fill reading, %
+    - [30, 0.0]
+    - [60, 0.40]
+    - [80, 0.75]
+    - [90, 0.90]
+    - [100, 1.0]
+  fill_rate_pct_per_hour:    # % per hour
+    - [0, 0.0]
+    - [2, 0.5]
+    - [5, 1.0]
+  waiting_hours_bin:         # hours since last collection
+    - [0, 0.0]
+    - [12, 0.2]
+    - [24, 0.5]
+    - [48, 0.8]
+    - [72, 1.0]
+  waiting_hours_request:     # hours since request was created
+    - [0, 0.0]
+    - [6, 0.25]
+    - [24, 0.6]
+    - [48, 1.0]
+  quantity_kg_bin:           # estimated kg in the bin
+    - [0, 0.0]
+    - [20, 0.3]
+    - [60, 0.7]
+    - [120, 1.0]
+
+# Request "quantity" proxy: severity (lower-cased) -> sub-score.
+severity_scores:
+  low: 0.3
+  medium: 0.6
+  high: 1.0
+
+# Resolved waste class -> sub-score. "e-waste" is also the class used for hazardous items.
+waste_type_scores:
+  e-waste: 1.0
+  organic: 0.8
+  mixed: 0.5
+  glass: 0.4
+  plastic: 0.4
+  metal: 0.3
+  paper: 0.3
+
+# Bin/request zone_type (lower-cased) -> sub-score. Unrecognised zones count as missing.
+location_scores:
+  hospital: 1.0
+  market: 0.9
+  school: 0.8
+  commercial: 0.7
+  residential: 0.6
+  industrial: 0.4
+  park: 0.3
+
+# Vocabulary used to turn Bin.bin_type / WasteRequest.category (lower-cased, stripped)
+# into a SafaiSaathi WasteClass. Anything not listed is "unmapped" -> factor missing.
+# NOTE: mock bin_type values ("community", "public") describe the bin, not the waste,
+# so they are deliberately NOT listed. The request categories below are ASSUMPTIONS
+# (these problem reports concern general waste) pending Person 3's real vocabulary.
+waste_class_vocabulary:
+  plastic: plastic
+  paper: paper
+  cardboard: paper
+  glass: glass
+  metal: metal
+  organic: organic
+  biological: organic
+  compost: organic
+  e-waste: e-waste
+  e_waste: e-waste
+  ewaste: e-waste
+  battery: e-waste
+  electronics: e-waste
+  mixed: mixed
+  trash: mixed
+  general: mixed
+  residual: mixed
+  overflowing_bin: mixed
+  missed_pickup: mixed
+  illegal_dumping: mixed
+
+# Requests with these statuses (lower-cased) are not scored.
+closed_request_statuses: [resolved, closed, cancelled, rejected]
+
+bin:
+  density_kg_per_l: 0.2          # bin waste density used to estimate kg
+  stale_fill_hours: 6            # fill readings older than this are treated as missing
+  fill_rate_window_hours: 6      # fill rate uses readings in the last N hours
+  fill_rate_min_readings: 2
+
+# Model probabilities (overflow risk, SLA breach risk) are used directly as sub-scores.
+
+# Minimum-score safety rules (they only ever raise a score).
+safety_floors:
+  bin_full:                      # bin fill >= min_fill_pct
+    min_fill_pct: 95
+    min_score: 80
+    text: "fill ≥ 95%"
+  request_past_sla:              # hours_remaining <= max, or breach probability >= min
+    max_hours_remaining: 0
+    min_breach_probability: 0.9
+    min_score: 80
+    text: "request past SLA or breach risk ≥ 90%"
+  bin_ewaste:                    # e-waste class and fill >= min_fill_pct
+    min_fill_pct: 70
+    min_score: 60
+    text: "e-waste and fill ≥ 70%"
+
+# Level = highest threshold the (rounded) score reaches; below "medium" is LOW.
+levels:
+  critical: 80
+  high: 60
+  medium: 35
+
+reasons:
+  max_factor_reasons: 4
+  min_points: 5.0                # factors contributing fewer points are not listed
+
+score_decimals: 1
